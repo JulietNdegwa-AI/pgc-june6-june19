@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse Gift Cards – Bi-Weekly Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: #F5F5F3;
+    color: #1A1A1A;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: #fff;
+    border-radius: 14px;
+    border: 0.5px solid #E0DED8;
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .header-logo { height: 36px; width: auto; }
+  .header-divider { width: 1px; height: 28px; background: #E0DED8; }
+  .header-client { font-size: 15px; font-weight: 500; color: #1A1A1A; }
+  .header-right { margin-left: auto; text-align: right; }
+  .header-report-type { font-size: 11px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: #FF4A00; margin-bottom: 3px; }
+  .header-period { font-size: 12px; color: #888; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #999;
+    margin: 24px 0 10px;
+  }
+
+  /* ── Metric cards ── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .metric-card {
+    background: #fff;
+    border: 0.5px solid #E0DED8;
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .metric-label { font-size: 11.5px; color: #888; margin-bottom: 6px; }
+  .metric-value { font-size: 24px; font-weight: 500; color: #1A1A1A; line-height: 1.15; }
+  .metric-value sup { font-size: 13px; font-weight: 400; color: #aaa; }
+  .metric-chip {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 20px;
+    padding: 2px 8px;
+    margin-top: 7px;
+  }
+  .chip-up   { background: #EAF3DE; color: #3B6D11; }
+  .chip-down { background: #FCEBEB; color: #A32D2D; }
+  .chip-warn { background: #FFF4E0; color: #854F0B; }
+  .metric-note { font-size: 10.5px; color: #bbb; margin-top: 4px; }
+
+  /* ── Orange accent bar on volume card ── */
+  .card-accent-left {
+    border-left: 3px solid #FF4A00;
+    padding-left: 15px;
+  }
+
+  /* ── Charts row ── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .chart-card {
+    background: #fff;
+    border: 0.5px solid #E0DED8;
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .chart-card-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #1A1A1A;
+    margin-bottom: 4px;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #888; }
+  .leg-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .chart-wrap { position: relative; height: 190px; }
+
+  /* ── Analysis ── */
+  .analysis-card {
+    background: #fff;
+    border: 0.5px solid #E0DED8;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .analysis-row {
+    display: flex;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 0.5px solid #F0EEE8;
+    align-items: flex-start;
+  }
+  .analysis-row:last-child { border-bottom: none; }
+  .analysis-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 17px;
+  }
+  .icon-frt   { background: #E6F1FB; }
+  .icon-close { background: #FFF4E0; }
+  .icon-csat  { background: #EEEDFE; }
+  .icon-vol   { background: #EAF3DE; }
+  .analysis-heading { font-size: 13px; font-weight: 500; color: #1A1A1A; margin-bottom: 4px; }
+  .analysis-body    { font-size: 12.5px; color: #666; line-height: 1.65; }
+
+  /* ── Comparison table ── */
+  .table-wrap {
+    background: #fff;
+    border: 0.5px solid #E0DED8;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead tr { background: #FAFAF8; }
+  th {
+    text-align: left;
+    padding: 11px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #999;
+    border-bottom: 0.5px solid #E8E6E0;
+  }
+  td {
+    padding: 11px 16px;
+    color: #333;
+    border-bottom: 0.5px solid #F2F0EA;
+  }
+  tr:last-child td { border-bottom: none; }
+  .td-change-up   { color: #3B6D11; font-weight: 500; }
+  .td-change-down { color: #A32D2D; font-weight: 500; }
+  .td-metric      { font-weight: 500; color: #1A1A1A; }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 0.5px solid #E0DED8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-note { font-size: 11px; color: #bbb; }
+  .footer-brand { font-size: 11px; color: #ccc; }
+
+  @media (max-width: 640px) {
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row   { grid-template-columns: 1fr; }
+    .header { flex-wrap: wrap; gap: 10px; }
+    .header-right { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <img
+      class="header-logo"
+      src="data:image/png;base64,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"
+      alt="Influx logo"
+    />
+    <div class="header-divider"></div>
+    <div class="header-client">Pulse Gift Cards</div>
+    <div class="header-right">
+      <div class="header-report-type">Bi-weekly analysis</div>
+      <div class="header-period">June 6 – June 19, 2026 &nbsp;|&nbsp; vs May 24 – June 5, 2026</div>
+    </div>
+  </div>
+
+  <!-- Response speed -->
+  <div class="section-label">Response speed</div>
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">AI agent FRT</div>
+      <div class="metric-value">6s</div>
+      <span class="metric-chip chip-up">▲ 1s faster</span>
+      <div class="metric-note">was 7s</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Human agent FRT</div>
+      <div class="metric-value">27s</div>
+      <span class="metric-chip chip-up">▲ 3s faster</span>
+      <div class="metric-note">was 30s</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">AI close time</div>
+      <div class="metric-value">5m 9s</div>
+      <span class="metric-chip chip-up">▲ 1s faster</span>
+      <div class="metric-note">was 5m 10s</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Human close time</div>
+      <div class="metric-value">10m 1s</div>
+      <span class="metric-chip chip-down">▼ 2m 19s slower</span>
+      <div class="metric-note">was 7m 40s</div>
+    </div>
+  </div>
+
+  <!-- Satisfaction & volume -->
+  <div class="section-label">Satisfaction &amp; volume</div>
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">AI agent CSAT</div>
+      <div class="metric-value">3.67<sup>/5</sup></div>
+      <span class="metric-chip chip-down">▼ −0.33</span>
+      <div class="metric-note">3 reviews — treat with caution</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Human agent CSAT</div>
+      <div class="metric-value">4.62<sup>/5</sup></div>
+      <span class="metric-chip chip-up">▲ +0.62</span>
+      <div class="metric-note">21 reviews</div>
+    </div>
+    <div class="metric-card card-accent-left">
+      <div class="metric-label">Total tickets</div>
+      <div class="metric-value">234</div>
+      <span class="metric-chip chip-warn">▲ +89 (61% rise)</span>
+      <div class="metric-note">was 145</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">AI containment</div>
+      <div class="metric-value">33%</div>
+      <span class="metric-chip chip-down">▼ −2%</span>
+      <div class="metric-note">76 tickets closed by AI</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-label">Period comparison</div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-card-title">Ticket volume</div>
+      <div class="chart-legend">
+        <div class="leg-item"><span class="leg-swatch" style="background:#378ADD;"></span>May 24 – Jun 5</div>
+        <div class="leg-item"><span class="leg-swatch" style="background:#FF4A00;"></span>Jun 6 – Jun 19</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="volChart" role="img" aria-label="Bar chart: ticket volume 145 previous period, 234 current period">Previous: 145. Current: 234.</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-title">CSAT by agent type</div>
+      <div class="chart-legend">
+        <div class="leg-item"><span class="leg-swatch" style="background:#534AB7;"></span>AI agent</div>
+        <div class="leg-item"><span class="leg-swatch" style="background:#FF4A00;"></span>Human agent</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="csatChart" role="img" aria-label="Grouped bar chart comparing CSAT scores for AI and human agents across two periods">AI: 4.0 → 3.67. Human: 4.0 → 4.62.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Analysis -->
+  <div class="section-label">Analysis</div>
+  <div class="analysis-card">
+    <div class="analysis-row">
+      <div class="analysis-icon icon-frt">⚡</div>
+      <div>
+        <div class="analysis-heading">First response time</div>
+        <div class="analysis-body">AI agent held near-instant response (7s → 6s). Human agents also improved slightly (30s → 27s) despite absorbing a 61% spike in ticket volume — a positive signal for team capacity under pressure.</div>
+      </div>
+    </div>
+    <div class="analysis-row">
+      <div class="analysis-icon icon-close">🕐</div>
+      <div>
+        <div class="analysis-heading">Close time</div>
+        <div class="analysis-body">AI resolution stayed highly consistent (5m 10s → 5m 9s). Human close time worsened by 2m 19s — a likely direct consequence of the 61% volume surge placing greater pressure on the team this period.</div>
+      </div>
+    </div>
+    <div class="analysis-row">
+      <div class="analysis-icon icon-csat">★</div>
+      <div>
+        <div class="analysis-heading">Customer satisfaction</div>
+        <div class="analysis-body">Human CSAT improved meaningfully (+0.62) across a larger, more reliable sample (13 → 21 reviews). AI CSAT dipped by −0.33, but with only 3 reviews, a single dissatisfied customer heavily skews the score — treat with caution until volume grows.</div>
+      </div>
+    </div>
+    <div class="analysis-row">
+      <div class="analysis-icon icon-vol">📊</div>
+      <div>
+        <div class="analysis-heading">Automation &amp; volume</div>
+        <div class="analysis-body">Total tickets jumped 61% to 234. AI closed more tickets in absolute terms (50 → 76), but containment rate edged down 2% as the overall pool grew faster. The AI is keeping pace — not falling behind.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raw data table -->
+  <div class="section-label">Raw data</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>May 24 – Jun 5</th>
+          <th>Jun 6 – Jun 19</th>
+          <th>Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-metric">Median AI agent FRT</td>
+          <td>7s</td>
+          <td>6s</td>
+          <td class="td-change-up">−1s</td>
+        </tr>
+        <tr>
+          <td class="td-metric">Median human FRT</td>
+          <td>30s</td>
+          <td>27s</td>
+          <td class="td-change-up">−3s</td>
+        </tr>
+        <tr>
+          <td class="td-metric">Median AI close time</td>
+          <td>5m 10s</td>
+          <td>5m 9s</td>
+          <td class="td-change-up">−1s</td>
+        </tr>
+        <tr>
+          <td class="td-metric">Median human close time</td>
+          <td>7m 40s</td>
+          <td>10m 1s</td>
+          <td class="td-change-down">+2m 19s</td>
+        </tr>
+        <tr>
+          <td class="td-metric">AI agent CSAT</td>
+          <td>4.00 / 5 (3 CSATs)</td>
+          <td>3.67 / 5 (3 CSATs)</td>
+          <td class="td-change-down">−0.33</td>
+        </tr>
+        <tr>
+          <td class="td-metric">Human agent CSAT</td>
+          <td>4.00 / 5 (13 CSATs)</td>
+          <td>4.62 / 5 (21 CSATs)</td>
+          <td class="td-change-up">+0.62</td>
+        </tr>
+        <tr>
+          <td class="td-metric">Total ticket volume</td>
+          <td>145</td>
+          <td>234</td>
+          <td class="td-change-down">+89 (61%)</td>
+        </tr>
+        <tr>
+          <td class="td-metric">AI containment rate</td>
+          <td>35% (50 tickets)</td>
+          <td>33% (76 tickets)</td>
+          <td class="td-change-down">−2%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="footer-note">Reporting period: June 6 – June 19, 2026</div>
+    <div class="footer-brand">Powered by Influx</div>
+  </div>
+
+</div>
+
+<script>
+  const gridCol = 'rgba(0,0,0,0.07)';
+  const tickCol = '#aaa';
+  const baseOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: tickCol, font: { size: 11 } } },
+      y: { grid: { color: gridCol }, ticks: { color: tickCol, font: { size: 11 } } }
+    }
+  };
+
+  new Chart(document.getElementById('volChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Previous', 'Current'],
+      datasets: [{
+        data: [145, 234],
+        backgroundColor: ['#378ADD', '#FF4A00'],
+        borderRadius: 5,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      ...baseOpts,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.raw + ' tickets' } } },
+      scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, beginAtZero: true } }
+    }
+  });
+
+  new Chart(document.getElementById('csatChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Previous', 'Current'],
+      datasets: [
+        { label: 'AI agent',    data: [4.0, 3.67], backgroundColor: '#534AB7', borderRadius: 5, borderSkipped: false },
+        { label: 'Human agent', data: [4.0, 4.62], backgroundColor: '#FF4A00', borderRadius: 5, borderSkipped: false }
+      ]
+    },
+    options: {
+      ...baseOpts,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.raw.toFixed(2) + '/5' } } },
+      scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, min: 3, max: 5 } }
+    }
+  });
+</script>
+</body>
+</html>
